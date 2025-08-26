@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server Text-to-Speech Indonesia</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #4CAF50;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      margin-bottom: 10px;
+      font-size: 2.2em;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      resize: vertical;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .char-count {
+      text-align: right;
+      color: #666;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+
+    .char-count.warning {
+      color: #ff6b6b;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 15px;
+      margin: 25px 0;
+    }
+
+    button {
+      flex: 1;
+      padding: 15px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-generate {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .btn-generate:hover {
+      background: #45a049;
+      transform: translateY(-2px);
+    }
+
+    .btn-direct {
+      background: #2196F3;
+      color: white;
+    }
+
+    .btn-direct:hover {
+      background: #1976D2;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .audio-container {
+      margin-top: 25px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 2px dashed #ddd;
+    }
+
+    audio {
+      width: 100%;
+    }
+
+    .message {
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      text-align: center;
+    }
+
+    .error {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ffcdd2;
+    }
+
+    .success {
+      background: #e8f5e8;
+      color: #2e7d32;
+      border: 1px solid #c8e6c9;
+    }
+
+    .loading {
+      background: #e3f2fd;
+      color: #1565c0;
+      border: 1px solid #bbdefb;
+    }
+
+    .api-info {
+      background: #fff3e0;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 25px;
+      font-size: 14px;
+    }
+
+    .api-info code {
+      background: #fff;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+
+    @media (max-width: 600px) {
+      .buttons {
+        flex-direction: column;
+      }
+
+      .header h1 {
+        font-size: 1.8em;
+      }
+
+      .content {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🇮🇩 Text-to-Speech Indonesia</h1>
+      <p>Ubah teks menjadi suara secara online</p>
+    </div>
+
+    <div class="content">
+      <form id="ttsForm">
+        <div class="form-group">
+          <label for="text">Masukkan Teks:</label>
+          <textarea id="text" name="text" placeholder="Ketik atau tempel teks Bahasa Indonesia di sini..."
+            required></textarea>
+          <div class="char-count" id="charCount">0/2000 karakter</div>
+        </div>
+
+        <div class="form-group">
+          <label for="lang">Pilih Bahasa:</label>
+          <select id="lang" name="lang">
+            <!-- Languages will be populated by JavaScript -->
+          </select>
+        </div>
+
+        <div class="buttons">
+          <button type="button" id="generateBtn" class="btn-generate">🎵 Generate Audio</button>
+          <button type="button" id="generateDirectBtn" class="btn-direct">🔊 Play Langsung</button>
+        </div>
+      </form>
+
+      <div id="message"></div>
+
+      <div class="audio-container">
+        <audio id="audioPlayer" controls style="display: none;">
+          Browser Anda tidak mendukung pemutaran audio.
+        </audio>
+      </div>
+
+      <div class="api-info">
+        <h3>🔧 API Endpoint</h3>
+        <p>Gunakan endpoint API langsung: <code>GET /api/tts?text=Hello&lang=id</code></p>
+        <p>Download audio: <code>GET /api/tts?text=Hello&lang=id&download=true</code></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const textArea = document.getElementById('text');
+      const charCount = document.getElementById('charCount');
+      const langSelect = document.getElementById('lang');
+      const generateBtn = document.getElementById('generateBtn');
+      const generateDirectBtn = document.getElementById('generateDirectBtn');
+      const audioPlayer = document.getElementById('audioPlayer');
+      const messageDiv = document.getElementById('message');
+
+      // Load languages
+      fetch('/languages')
+        .then(response => response.json())
+        .then(languages => {
+          for (const [code, name] of Object.entries(languages)) {
+            const option = document.createElement('option');
+            option.value = code;
+            option.textContent = name;
+            if (code === 'id') option.selected = true;
+            langSelect.appendChild(option);
+          }
+        });
+
+      // Character count
+      textArea.addEventListener('input', function () {
+        const count = textArea.value.length;
+        charCount.textContent = `${count}/2000 karakter`;
+        charCount.className = count > 2000 ? 'char-count warning' : 'char-count';
+      });
+
+      // Generate audio (save to file)
+      generateBtn.addEventListener('click', function () {
+        processTtsRequest('/tts', 'POST');
+      });
+
+      // Generate and play directly
+      generateDirectBtn.addEventListener('click', function () {
+        const text = textArea.value.trim();
+        const lang = langSelect.value;
+
+        if (!validateInput(text)) return;
+
+        // Use the API endpoint for direct playback
+        const url = `/api/tts?text=${encodeURIComponent(text)}&lang=${lang}`;
+        fetch(url)
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              audioPlayer.src = data.audio_data;
+              audioPlayer.style.display = 'block';
+              audioPlayer.play();
+              showMessage('Audio berhasil diputar!', 'success');
+            } else {
+              showMessage('Error: ' + data.error, 'error');
+            }
+          })
+          .catch(error => {
+            showMessage('Terjadi kesalahan: ' + error, 'error');
+          });
+      });
+
+      function processTtsRequest(url, method) {
+        const text = textArea.value.trim();
+        const lang = langSelect.value;
+
+        if (!validateInput(text)) return;
+
+        disableButtons(true);
+        showMessage('Sedang memproses...', 'loading');
+
+        const formData = new FormData();
+        formData.append('text', text);
+        formData.append('lang', lang);
+
+        fetch(url, {
+          method: method,
+          body: formData
+        })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              audioPlayer.src = data.audio_url;
+              audioPlayer.style.display = 'block';
+              audioPlayer.play();
+              showMessage('Audio berhasil dibuat!', 'success');
+            } else {
+              showMessage('Error: ' + data.error, 'error');
+            }
+          })
+          .catch(error => {
+            showMessage('Terjadi kesalahan: ' + error, 'error');
+          })
+          .finally(() => {
+            disableButtons(false);
+          });
+      }
+
+      function validateInput(text) {
+        if (!text) {
+          showMessage('Silakan masukkan teks terlebih dahulu', 'error');
+          return false;
+        }
+        if (text.length > 2000) {
+          showMessage('Teks terlalu panjang (maksimal 2000 karakter)', 'error');
+          return false;
+        }
+        return true;
+      }
+
+      function showMessage(message, type) {
+        messageDiv.textContent = message;
+        messageDiv.className = `message ${type}`;
+      }
+
+      function disableButtons(disabled) {
+        generateBtn.disabled = disabled;
+        generateDirectBtn.disabled = disabled;
+      }
+    });
+  </script>
+</body>
+
+</html>
